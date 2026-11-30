@@ -40,6 +40,25 @@ Fields that don't apply are `null`, so a missing value is never confused with an
 
 See [ROADMAP.md](ROADMAP.md) for progress.
 
+## Synthetic data
+
+Real invoices can't be published, so training data is generated (`src/doc2json/generator.py`):
+
+- invoices, payment reminders and letters in German (de_DE) and English (en_GB, en_US)
+- varied wording, layouts and labels ("Rechnungsnummer", "Re.-Nr.", "Invoice #", ...)
+- locale-specific formats: `1.234,56 €`, `23. November 2026`, `£1,234.56`, `11/23/2026`
+- line items with VAT, so totals have to be read, not copied from a single line
+- OCR-style noise on ~30% of documents (`0`/`O`, `1`/`l` swaps, dropped characters,
+  broken lines), while the gold labels stay clean
+
+```python
+from doc2json.generator import DocumentGenerator
+
+sample = DocumentGenerator(seed=42).generate(language="de", document_type="invoice")
+print(sample.text)
+print(sample.fields.to_json_dict())
+```
+
 ## Development
 
 ```bash

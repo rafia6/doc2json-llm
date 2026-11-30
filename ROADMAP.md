@@ -1,7 +1,7 @@
 # Roadmap
 
 - [x] Project setup and extraction schema
-- [ ] Synthetic dataset generator (German and English invoices, reminders, letters; OCR noise)
+- [x] Synthetic dataset generator (German and English invoices, reminders, letters; OCR noise)
 - [ ] Dataset builder: train/val/test split, chat-format JSONL for fine-tuning, stats
 - [ ] Evaluation metrics: JSON validity, per-field accuracy, field-level F1, per-language breakdown
 - [ ] Robust output parsing: extract and repair JSON from model output, schema validation
