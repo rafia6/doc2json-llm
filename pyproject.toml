@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "Rafia Soomro" }]
-dependencies = ["pydantic>=2.6"]
+dependencies = ["pydantic>=2.6", "faker>=25.0"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "ruff>=0.5"]
