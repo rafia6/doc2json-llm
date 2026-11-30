@@ -15,6 +15,9 @@ dependencies = ["pydantic>=2.6", "faker>=25.0"]
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "ruff>=0.5"]
 
+[project.scripts]
+doc2json = "doc2json.cli:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
