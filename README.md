@@ -59,6 +59,29 @@ print(sample.text)
 print(sample.fields.to_json_dict())
 ```
 
+## Building the dataset
+
+```bash
+doc2json data build --out data -n 3000
+doc2json data stats data
+```
+
+Documents are split 80/10/10 into train, validation and test, stratified by document type and
+language. Each line of the JSONL files is a chat example (system prompt, document, target
+JSON), the format used for supervised fine-tuning. The same prompt (`src/doc2json/prompts.py`)
+is used at inference time.
+
+With the default settings (`-n 3000 --seed 42`):
+
+| split | examples | types | languages | noisy | avg chars | max chars |
+| --- | --- | --- | --- | --- | --- | --- |
+| train | 2400 | invoice 1196, letter 749, reminder 455 | de 1222, en 1178 | 709 | 425 | 633 |
+| val | 300 | invoice 149, letter 94, reminder 57 | de 153, en 147 | 79 | 424 | 624 |
+| test | 300 | invoice 149, letter 94, reminder 57 | de 153, en 147 | 100 | 423 | 629 |
+
+Documents are short (under ~650 characters), so a context of 1024 tokens is enough for
+prompt, document and answer.
+
 ## Development
 
 ```bash
