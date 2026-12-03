@@ -82,6 +82,25 @@ With the default settings (`-n 3000 --seed 42`):
 Documents are short (under ~650 characters), so a context of 1024 tokens is enough for
 prompt, document and answer.
 
+## Evaluation
+
+`src/doc2json/metrics.py` scores predictions against the gold labels:
+
+| Metric | Meaning |
+| --- | --- |
+| valid JSON | share of outputs that could be parsed at all |
+| field accuracy | share of all fields that are correct (a correct `null` counts) |
+| micro F1 | precision/recall over non-null values, so hallucinated values (e.g. an IBAN on a plain letter) are penalized |
+| all fields correct | share of documents extracted perfectly |
+
+Results are also broken down per field and per language.
+
+Values are normalized before comparison (`1.234,56` = `1234.56`, `23.11.2026` = `2026-11-23`,
+IBAN spacing and case ignored). Dates, amounts, IBANs and invoice numbers must match
+exactly. Sender and recipient names are compared with a similarity threshold of 0.85,
+because OCR noise can damage a name beyond recovery (`Stone-Ward` → `Stne-Ward`) and the
+model shouldn't be punished for copying what is actually on the page.
+
 ## Development
 
 ```bash
