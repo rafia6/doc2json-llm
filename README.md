@@ -115,6 +115,23 @@ Each result records whether the JSON had to be repaired and which schema rules i
 so formatting problems are reported separately from extraction errors. Values that break
 the schema (e.g. a German date) are kept, since the metrics can still normalize them.
 
+## Baseline: the model without fine-tuning
+
+The baseline is Qwen2.5-0.5B-Instruct with the same prompt, no training:
+
+```bash
+pip install -e ".[model]"
+doc2json predict --model Qwen/Qwen2.5-0.5B-Instruct --data data/test.jsonl --out outputs/baseline.jsonl
+doc2json evaluate --data data/test.jsonl --predictions outputs/baseline.jsonl --report reports/baseline.md
+```
+
+`predict` uses greedy decoding and stores the raw output and time per document, so the
+same file can be re-scored if the metrics change. `evaluate` writes a Markdown report and
+a JSON summary. On a CPU, use `--limit 50` for a quick check; the full run belongs on a
+GPU (see the Colab notebook, coming next).
+
+Results: TBD (run on GPU).
+
 ## Development
 
 ```bash
