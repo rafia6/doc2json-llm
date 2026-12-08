@@ -13,6 +13,7 @@ authors = [{ name = "Rafia Soomro" }]
 dependencies = ["pydantic>=2.6", "faker>=25.0"]
 
 [project.optional-dependencies]
+model = ["torch>=2.2", "transformers>=4.56", "accelerate>=0.30"]
 dev = ["pytest>=8.0", "ruff>=0.5"]
 
 [project.scripts]

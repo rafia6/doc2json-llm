@@ -1,4 +1,4 @@
-"""Command line entry point: `doc2json data build`, `doc2json data stats`."""
+"""Command line entry point: `doc2json data ...`, `doc2json predict`, `doc2json evaluate`."""
 
 from __future__ import annotations
 
@@ -28,6 +28,33 @@ def cmd_data_stats(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_predict(args: argparse.Namespace) -> int:
+    from .inference import HFExtractor, predict_file
+
+    extractor = HFExtractor(args.model, adapter=args.adapter, max_new_tokens=args.max_new_tokens)
+    n = predict_file(extractor, args.data, args.out, batch_size=args.batch_size, limit=args.limit)
+    print(f"Wrote {n} predictions to {args.out}")
+    return 0
+
+
+def cmd_evaluate(args: argparse.Namespace) -> int:
+    import json
+    from pathlib import Path
+
+    from .evaluation import evaluate_files
+
+    result = evaluate_files(args.data, args.predictions)
+    markdown = result.to_markdown(title=args.title or Path(args.predictions).stem)
+    print(markdown)
+    if args.report:
+        report = Path(args.report)
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text(markdown, encoding="utf-8")
+        report.with_suffix(".json").write_text(json.dumps(result.summary(), indent=2))
+        print(f"Saved {report} and {report.with_suffix('.json')}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="doc2json")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -47,6 +74,23 @@ def build_parser() -> argparse.ArgumentParser:
     stats = data_commands.add_parser("stats", help="summarize an existing dataset")
     stats.add_argument("data_dir", nargs="?", default="data")
     stats.set_defaults(func=cmd_data_stats)
+
+    predict = commands.add_parser("predict", help="run a model over a dataset split")
+    predict.add_argument("--model", default="Qwen/Qwen2.5-0.5B-Instruct")
+    predict.add_argument("--adapter", help="path to a LoRA adapter")
+    predict.add_argument("--data", default="data/test.jsonl")
+    predict.add_argument("--out", default="outputs/predictions.jsonl")
+    predict.add_argument("--batch-size", type=int, default=8)
+    predict.add_argument("--max-new-tokens", type=int, default=256)
+    predict.add_argument("--limit", type=int, help="only the first N documents")
+    predict.set_defaults(func=cmd_predict)
+
+    evaluate = commands.add_parser("evaluate", help="score predictions against gold labels")
+    evaluate.add_argument("--data", default="data/test.jsonl")
+    evaluate.add_argument("--predictions", required=True)
+    evaluate.add_argument("--report", help="write the report to this .md file (plus .json)")
+    evaluate.add_argument("--title")
+    evaluate.set_defaults(func=cmd_evaluate)
     return parser
 
 
