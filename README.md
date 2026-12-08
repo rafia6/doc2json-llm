@@ -101,6 +101,20 @@ exactly. Sender and recipient names are compared with a similarity threshold of 
 because OCR noise can damage a name beyond recovery (`Stone-Ward` → `Stne-Ward`) and the
 model shouldn't be punished for copying what is actually on the page.
 
+## Parsing model output
+
+Small models don't always return clean JSON. `src/doc2json/parsing.py` handles the common
+failure modes before scoring:
+
+- JSON wrapped in code fences or surrounded by explanations
+- trailing commas, Python literals (`None`, `True`), single or typographic quotes
+- output cut off at the token limit: complete fields are kept, the broken one becomes `null`
+- missing keys (filled with `null`) and extra keys (dropped and reported)
+
+Each result records whether the JSON had to be repaired and which schema rules it breaks,
+so formatting problems are reported separately from extraction errors. Values that break
+the schema (e.g. a German date) are kept, since the metrics can still normalize them.
+
 ## Development
 
 ```bash
