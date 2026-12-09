@@ -1,0 +1,24 @@
+# LoRA fine-tuning of Qwen2.5-0.5B-Instruct on the doc2json training split.
+# Sized for a free Colab T4 (16 GB): about 2400 examples x 2 epochs.
+
+model_id: Qwen/Qwen2.5-0.5B-Instruct
+train_file: data/train.jsonl
+val_file: data/val.jsonl
+output_dir: adapters/qwen2.5-0.5b-doc2json
+
+max_length: 1024          # documents are < 650 characters, so nothing gets skipped
+epochs: 2
+learning_rate: 2.0e-4
+batch_size: 8
+gradient_accumulation_steps: 2   # effective batch size 16
+warmup_ratio: 0.03
+weight_decay: 0.0
+logging_steps: 10
+eval_steps: 100
+seed: 42
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]

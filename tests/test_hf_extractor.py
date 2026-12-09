@@ -9,49 +9,14 @@ import os
 
 import pytest
 
-torch = pytest.importorskip("torch")
-transformers = pytest.importorskip("transformers")
+pytest.importorskip("torch")
+pytest.importorskip("transformers")
 
 from doc2json.inference import HFExtractor  # noqa: E402
 
-CHAT_TEMPLATE = (
-    "{% for m in messages %}<|{{ m['role'] }}|>{{ m['content'] }}<|end|>{% endfor %}"
-    "{% if add_generation_prompt %}<|assistant|>{% endif %}"
-)
 
-
-@pytest.fixture(scope="module")
-def tiny():
-    from tokenizers import Tokenizer, decoders, models, pre_tokenizers
-    from transformers import PreTrainedTokenizerFast, Qwen2Config, Qwen2ForCausalLM
-
-    chars = sorted(set(map(chr, range(32, 127))) | set("äöüÄÖÜß€£\n"))
-    vocab = {"<pad>": 0, "<eos>": 1, "<unk>": 2} | {c: i + 3 for i, c in enumerate(chars)}
-    core = Tokenizer(models.WordLevel(vocab, unk_token="<unk>"))
-    core.pre_tokenizer = pre_tokenizers.Split("", behavior="isolated")
-    core.decoder = decoders.Fuse()
-    tokenizer = PreTrainedTokenizerFast(
-        tokenizer_object=core, pad_token="<pad>", eos_token="<eos>", unk_token="<unk>"
-    )
-    tokenizer.chat_template = CHAT_TEMPLATE
-
-    torch.manual_seed(0)
-    config = Qwen2Config(
-        vocab_size=len(vocab),
-        hidden_size=32,
-        intermediate_size=64,
-        num_hidden_layers=1,
-        num_attention_heads=2,
-        num_key_value_heads=1,
-        max_position_embeddings=4096,
-        pad_token_id=0,
-        eos_token_id=1,
-    )
-    return Qwen2ForCausalLM(config), tokenizer
-
-
-def test_generate_returns_only_new_text(tiny):
-    model, tokenizer = tiny
+def test_generate_returns_only_new_text(tiny_model_and_tokenizer):
+    model, tokenizer = tiny_model_and_tokenizer
     extractor = HFExtractor(model=model, tokenizer=tokenizer, device="cpu", max_new_tokens=5)
     outputs = extractor.generate(["Rechnung Nr. 1", "A much longer second document text"])
 
@@ -61,16 +26,16 @@ def test_generate_returns_only_new_text(tiny):
     assert tokenizer.padding_side == "left"
 
 
-def test_batching_does_not_change_greedy_output(tiny):
-    model, tokenizer = tiny
+def test_batching_does_not_change_greedy_output(tiny_model_and_tokenizer):
+    model, tokenizer = tiny_model_and_tokenizer
     extractor = HFExtractor(model=model, tokenizer=tokenizer, device="cpu", max_new_tokens=5)
     alone = extractor.generate(["short doc"])
     together = extractor.generate(["short doc", "a considerably longer document in a batch"])
     assert alone[0] == together[0]
 
 
-def test_prompt_contains_system_prompt_and_document(tiny):
-    model, tokenizer = tiny
+def test_prompt_contains_system_prompt_and_document(tiny_model_and_tokenizer):
+    model, tokenizer = tiny_model_and_tokenizer
     extractor = HFExtractor(model=model, tokenizer=tokenizer, device="cpu")
     prompt = extractor.prompt("Invoice INV-1")
     assert prompt.startswith("<|system|>You extract structured data")

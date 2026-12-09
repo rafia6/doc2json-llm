@@ -1,4 +1,4 @@
-"""Command line entry point: `doc2json data ...`, `doc2json predict`, `doc2json evaluate`."""
+"""Command line entry point: `doc2json data|train|predict|evaluate`."""
 
 from __future__ import annotations
 
@@ -55,6 +55,22 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_train(args: argparse.Namespace) -> int:
+    from .training import TrainConfig, train
+
+    config = TrainConfig.from_yaml(args.config)
+    if args.output_dir:
+        config.output_dir = args.output_dir
+    metrics = train(config, dry_run=args.dry_run)
+    share = metrics["trainable_parameters"] / metrics["total_parameters"]
+    print(
+        f"Saved adapter to {config.output_dir}\n"
+        f"train loss {metrics['train_loss']:.4f}, eval loss {metrics['eval_loss']:.4f}, "
+        f"trainable parameters {metrics['trainable_parameters']:,} ({share:.2%})"
+    )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="doc2json")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -74,6 +90,12 @@ def build_parser() -> argparse.ArgumentParser:
     stats = data_commands.add_parser("stats", help="summarize an existing dataset")
     stats.add_argument("data_dir", nargs="?", default="data")
     stats.set_defaults(func=cmd_data_stats)
+
+    train = commands.add_parser("train", help="fine-tune a LoRA adapter")
+    train.add_argument("--config", default="configs/qwen2.5-0.5b-lora.yaml")
+    train.add_argument("--output-dir", help="override output_dir from the config")
+    train.add_argument("--dry-run", action="store_true", help="2 steps on 8 examples")
+    train.set_defaults(func=cmd_train)
 
     predict = commands.add_parser("predict", help="run a model over a dataset split")
     predict.add_argument("--model", default="Qwen/Qwen2.5-0.5B-Instruct")
