@@ -132,6 +132,28 @@ GPU (see the Colab notebook, coming next).
 
 Results: TBD (run on GPU).
 
+## Fine-tuning with LoRA
+
+```bash
+doc2json train --config configs/qwen2.5-0.5b-lora.yaml --dry-run   # 2 steps, checks the pipeline
+doc2json train --config configs/qwen2.5-0.5b-lora.yaml             # full run (GPU)
+doc2json predict --adapter adapters/qwen2.5-0.5b-doc2json --out outputs/finetuned.jsonl
+```
+
+Choices in `src/doc2json/training.py` and the config:
+
+- **LoRA on all linear layers** (attention and MLP, r=16, alpha=32): only a small fraction
+  of the parameters is trained, so it fits on a free 16 GB GPU and the adapter is a few MB.
+- **Loss on the answer only:** system prompt and document tokens are masked with `-100`;
+  the model is trained to write the JSON (and the end-of-turn token, so it learns to stop).
+- **No truncation:** examples longer than `max_length` are skipped and counted, because a
+  truncated example would teach the model to output broken JSON.
+- **Same chat template as inference:** training examples are rendered with the model's own
+  chat template, exactly like `doc2json predict` does.
+
+The adapter directory also gets a `training_metrics.json` with losses, parameter counts and
+the full config.
+
 ## Development
 
 ```bash
