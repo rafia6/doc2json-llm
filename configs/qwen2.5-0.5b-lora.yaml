@@ -9,8 +9,11 @@ output_dir: adapters/qwen2.5-0.5b-doc2json
 max_length: 1024          # documents are < 650 characters, so nothing gets skipped
 epochs: 2
 learning_rate: 2.0e-4
-batch_size: 8
-gradient_accumulation_steps: 2   # effective batch size 16
+# Qwen's vocabulary has ~152k tokens, so the output logits of a batch take several GB
+# (batch x sequence length x vocabulary). Batch size 8 runs out of memory on a T4;
+# 4 with gradient accumulation keeps the effective batch size at 16.
+batch_size: 4
+gradient_accumulation_steps: 4   # effective batch size 16
 warmup_ratio: 0.03
 weight_decay: 0.0
 logging_steps: 10
