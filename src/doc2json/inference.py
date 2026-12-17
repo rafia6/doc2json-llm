@@ -20,6 +20,15 @@ class Extractor(Protocol):
         ...
 
 
+def pick_dtype(device: str):
+    """bf16 where the GPU supports it, fp16 on older GPUs (e.g. Colab's T4), fp32 on CPU."""
+    import torch
+
+    if not device.startswith("cuda"):
+        return torch.float32
+    return torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+
+
 class HFExtractor:
     """Greedy decoding with a Hugging Face causal LM, optionally with a LoRA adapter."""
 
@@ -44,7 +53,7 @@ class HFExtractor:
             self.tokenizer.pad_token = self.tokenizer.eos_token
 
         if model is None:
-            model = AutoModelForCausalLM.from_pretrained(model_id, dtype="auto")
+            model = AutoModelForCausalLM.from_pretrained(model_id, dtype=pick_dtype(self.device))
             if adapter:
                 from peft import PeftModel
 

@@ -12,7 +12,9 @@ import pytest
 pytest.importorskip("torch")
 pytest.importorskip("transformers")
 
-from doc2json.inference import HFExtractor  # noqa: E402
+import torch  # noqa: E402
+
+from doc2json.inference import HFExtractor, pick_dtype  # noqa: E402
 
 
 def test_generate_returns_only_new_text(tiny_model_and_tokenizer):
@@ -41,6 +43,10 @@ def test_prompt_contains_system_prompt_and_document(tiny_model_and_tokenizer):
     assert prompt.startswith("<|system|>You extract structured data")
     assert "Document:\n\nInvoice INV-1" in prompt
     assert prompt.endswith("<|assistant|>")
+
+
+def test_cpu_uses_float32():
+    assert pick_dtype("cpu") == torch.float32
 
 
 @pytest.mark.skipif(os.environ.get("RUN_MODEL_TESTS") != "1", reason="downloads a real model")
