@@ -96,6 +96,7 @@ def test_dry_run_trains_and_saves_adapter(tiny_model_and_tokenizer, data, tmp_pa
         output_dir=str(tmp_path / "adapter"),
         max_length=4096,
         batch_size=2,
+        gradient_checkpointing=True,
     )
     metrics = train(config, dry_run=True, model=copy.deepcopy(model), tokenizer=tokenizer)
 

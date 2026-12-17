@@ -50,6 +50,7 @@ class TrainConfig:
     weight_decay: float = 0.0
     logging_steps: int = 10
     eval_steps: int = 100
+    gradient_checkpointing: bool = True
     seed: int = 42
     lora: LoraSettings = field(default_factory=LoraSettings)
 
@@ -168,6 +169,11 @@ def train(
     accumulation = 1 if dry_run else config.gradient_accumulation_steps
     steps_per_epoch = math.ceil(len(train_set) / (config.batch_size * accumulation))
     total_steps = 2 if dry_run else math.ceil(steps_per_epoch * config.epochs)
+    print(
+        f"Training on {len(train_set)} examples (validation {len(val_set)}), "
+        f"batch size {config.batch_size} x accumulation {accumulation}, {total_steps} steps, "
+        f"gradient checkpointing {'on' if config.gradient_checkpointing else 'off'}"
+    )
 
     args = TrainingArguments(
         output_dir=config.output_dir,
@@ -184,6 +190,8 @@ def train(
         eval_strategy="steps",
         eval_steps=1 if dry_run else config.eval_steps,
         save_strategy="no",
+        gradient_checkpointing=config.gradient_checkpointing,
+        gradient_checkpointing_kwargs={"use_reentrant": False},
         bf16=use_bf16,
         fp16=use_fp16,
         seed=config.seed,
