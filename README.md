@@ -1,5 +1,7 @@
 # doc2json-llm
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/rafia6/doc2json-llm/blob/main/notebooks/train_colab.ipynb)
+
 Fine-tuning a small open LLM to turn German and English business documents (invoices,
 payment reminders, letters) into structured JSON.
 
@@ -128,7 +130,7 @@ doc2json evaluate --data data/test.jsonl --predictions outputs/baseline.jsonl --
 `predict` uses greedy decoding and stores the raw output and time per document, so the
 same file can be re-scored if the metrics change. `evaluate` writes a Markdown report and
 a JSON summary. On a CPU, use `--limit 50` for a quick check; the full run belongs on a
-GPU (see the Colab notebook, coming next).
+GPU (see below).
 
 Results: TBD (run on GPU).
 
@@ -153,6 +155,15 @@ Choices in `src/doc2json/training.py` and the config:
 
 The adapter directory also gets a `training_metrics.json` with losses, parameter counts and
 the full config.
+
+## Reproducing on a free GPU
+
+[`notebooks/train_colab.ipynb`](notebooks/train_colab.ipynb) runs the whole experiment on a
+free Colab T4: dataset, baseline, LoRA training, evaluation of the fine-tuned model and a
+comparison table (saved to `reports/comparison.md`). It takes roughly 30-45 minutes.
+
+On GPUs without bfloat16 support (like the T4), inference runs in float16 and training uses
+fp16 mixed precision automatically.
 
 ## Development
 
